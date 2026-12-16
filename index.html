@@ -510,10 +510,10 @@ function render(){if(S.grew!=null&&me()&&!me().isT){const k=S.grew;S.grew=null;s
  const f=document.getElementById('startForm');if(f)f.gr.onchange=()=>{f.cls.innerHTML=clsOpts(+f.gr.value)};if(f)f.onsubmit=async e=>{e.preventDefault();const grade=+f.gr.value,cls=+f.cls.value,no=+f.no.value,nick=f.nick.value.trim(),pin=f.pin.value.trim();if(!nick){S.err='닉네임을 써 주세요.';return render()}if(!/^[0-9]{4}$/.test(pin)){S.err='비밀번호는 숫자 4자리로 써 주세요.';return render()}
   const bt=f.querySelector('button[type=submit]');bt.disabled=true;bt.textContent='들어가는 중…';
   try{const r=await studentLogin(grade,cls,no,nick,pin);db.cur=r.k;save();const s=me();go(s.type?'home':'survey',{sv:{i:0,ans:[]}});if(r.isNew)toast('비밀번호를 꼭 기억해요!')}
-  catch(err){console.warn(err);S.err=err.message==='pin'?'비밀번호가 달라요. 잊어버렸으면 선생님께 물어봐요.':err.message==='nick'?'이미 등록된 번호예요. 내 닉네임을 정확히 써 주세요.':'연결에 문제가 있어요. 잠시 뒤 다시 해 봐요.';render()}};
+  catch(err){console.warn(err);S.err=err.message==='pin'?'비밀번호가 달라요. 잊어버렸으면 선생님께 물어봐요.':err.message==='nick'?'이미 등록된 번호예요. 내 닉네임을 정확히 써 주세요.':`연결에 문제가 있어요. 잠시 뒤 다시 해 봐요. (${esc(err.code||err.message||'')})`;render()}};
  const p=document.getElementById('pwForm');if(p)p.onsubmit=async e=>{e.preventDefault();const bt=p.querySelector('button[type=submit]');bt.disabled=true;bt.textContent='확인하는 중…';
   try{if(S.tAuth&&db.cur==='T')return go('admin',{after:null});await teacherLogin(p.tem.value.trim(),p.pw.value);db.cur='T';save();if(S.after==='admin')return go('admin',{after:null});go(db.students.T.type?'home':'tpick')}
-  catch(err){console.warn(err);await freshIdentity();await loadConfig();S.err='이메일이나 비밀번호가 맞지 않거나, 선생님으로 등록되지 않은 계정이에요.';render()}};
+  catch(err){console.warn(err);await freshIdentity();await loadConfig();S.err=`이메일이나 비밀번호가 맞지 않거나, 선생님으로 등록되지 않은 계정이에요. (${err.code||err.message||''})`;render()}};
  if(S.view==='login')document.getElementById('tem')?.focus()}
 
 topBtn.onclick=()=>{if(S.view==='admin'||S.view==='login')return go(db.cur&&me()?.type?'home':'start',{edit:null,sk:null});if(db.cur==='T'&&me())return S.tAuth?go('admin'):go('login',{after:'admin'});if(db.cur&&me()){db.cur=null;save();go('loading');return freshIdentity().then(()=>go('start'))}go('login',{after:null})};
@@ -599,7 +599,7 @@ async function boot(){const F=window.FB;try{await new Promise(r=>{const u=F.onAu
  if(!F.auth.currentUser||!F.auth.currentUser.isAnonymous){try{await F.signOut(F.auth)}catch(e){}await F.signInAnonymously(F.auth)}
  await loadConfig();watchPosts();
  if(prefs.cur&&await resume(prefs.cur)){db.cur=prefs.cur;return go(me().type?'home':'survey',{sv:{i:0,ans:[]}})}
- go('start')}catch(e){console.warn(e);app.innerHTML='<div class="card"><p>서버에 연결하지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.</p></div>'}}
+ go('start')}catch(e){console.warn(e);app.innerHTML='<div class="card"><p>서버에 연결하지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.</p><p class="muted">'+esc(e.code||e.message||'')+'</p></div>'}}
 if(window.FB)boot();else window.addEventListener('fbready',boot,{once:true});
 }
 </script>

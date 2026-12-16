@@ -5,15 +5,14 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     function signed() { return request.auth != null; }
-    function path(p) { return /databases/$(database)/documents/$(p); }
     function cfgExists() { return exists(/databases/$(database)/documents/app/config); }
     function cfg() { return get(/databases/$(database)/documents/app/config).data; }
 
     // 선생님: 대표 이메일 + 설정에 적은 이메일
     function isTeacher() {
-      return signed() && request.auth.token.email != null && (
-        request.auth.token.email.lower() == 'jinnyk0427@gmail.com' ||
-        (cfgExists() && request.auth.token.email.lower() in cfg().get('teacherEmails', []))
+      return signed() && request.auth.token.get('email', '') != '' && (
+        request.auth.token.get('email', '').lower() == 'jinnyk0427@gmail.com' ||
+        (cfgExists() && request.auth.token.get('email', '').lower() in cfg().get('teacherEmails', []))
       );
     }
 
@@ -41,7 +40,7 @@ service cloud.firestore {
     // 학년-반-번호 → 학생 id 안내표
     match /keys/{k} {
       allow read: if signed();
-      allow create: if isTeacher() || (signed() && !exists(path('keys/' + k)) &&
+      allow create: if isTeacher() || (signed() &&
         getAfter(/databases/$(database)/documents/students/$(request.resource.data.iid)).data.owner == request.auth.uid);
       allow update, delete: if isTeacher();
     }
@@ -64,7 +63,7 @@ service cloud.firestore {
     // 학생 비밀번호: 학생은 처음 만들 때만, 읽기와 바꾸기는 선생님만
     match /secrets/{iid} {
       allow read, update, delete: if isTeacher();
-      allow create: if isTeacher() || (signed() && !exists(path('secrets/' + iid)) &&
+      allow create: if isTeacher() || (signed() &&
         getAfter(/databases/$(database)/documents/students/$(iid)).data.owner == request.auth.uid);
     }
 
