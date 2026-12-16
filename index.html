@@ -33,7 +33,7 @@ label{display:block;font-size:15px;color:var(--sub);margin:12px 0 4px}
 header{position:sticky;top:0;z-index:5;background:var(--main);color:var(--mainInk)}
 header .in{max-width:620px;margin:auto;display:flex;align-items:center;gap:8px;padding:10px 16px}
 header b{font-family:var(--hf);font-size:24px;font-weight:400;flex:1}
-header button{background:rgba(255,255,255,.25);color:inherit;font-size:15px;min-height:40px;padding:6px 12px}
+header button{background:rgba(255,255,255,.25);color:inherit;font-size:15px;min-height:40px;padding:6px 12px;flex:none}header button[hidden]{display:none}@media(max-width:420px){header b{font-size:19px}header button{padding:6px 9px;font-size:14px}}
 main{max-width:620px;margin:auto;padding:12px 16px 60px}
 .hero{background:var(--main);color:var(--mainInk);margin:-12px -16px 0;padding:8px 20px 26px;border-radius:0 0 36px 36px;text-align:center}
 .hero .ch{width:min(62vw,260px)}
@@ -64,7 +64,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 6px;b
 .ax{grid-column:1/-1;font-size:13px;color:var(--sub)}.ax2{text-align:end}.mean{margin-top:12px;border-left:6px solid;border-radius:12px;padding:10px 14px;background:light-dark(#faf6f0,#332b3d)}
 .prog{display:flex;gap:6px;margin:6px 0 14px}.prog i{flex:1;height:8px;border-radius:9px;background:var(--line)}.prog i.on{background:var(--main)}
 </style>
-<header><div class="in"><b>뽀송뽀송 보건수업</b><button id="topBtn" type="button">선생님</button></div></header>
+<header><div class="in"><button id="backBtn" type="button" aria-label="뒤로 가기">‹ 뒤로</button><b>뽀송뽀송 보건수업</b><button id="homeBtn" type="button" aria-label="처음 화면으로">🏠 처음으로</button><button id="topBtn" type="button">선생님</button></div></header>
 <main id="app"><p class="muted">불러오는 중…</p></main>
 <div id="layer"></div><svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="hd" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".06" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="1.3"/></filter><filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1"/></filter><radialGradient id="shade" cx=".42" cy=".3" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".06"/></radialGradient></svg>
 
@@ -395,7 +395,7 @@ const give=(s,n)=>{s.coins+=n;s.exp=(s.exp||0)+n};
 
 /* ---------- 화면 ---------- */
 const S={view:'start',sv:null,q:null,tab:'units',edit:null,err:''};
-const app=document.getElementById('app'),layer=document.getElementById('layer'),topBtn=document.getElementById('topBtn');
+const app=document.getElementById('app'),layer=document.getElementById('layer'),topBtn=document.getElementById('topBtn'),backBtn=document.getElementById('backBtn'),homeBtn=document.getElementById('homeBtn');
 function go(v,o={}){Object.assign(S,{view:v,err:''},o);render();window.scrollTo(0,0)}
 function toast(t){layer.innerHTML=`<div class="toast" role="status">${esc(t)}</div>`;clearTimeout(toast.t);toast.t=setTimeout(()=>{if(layer.firstChild?.classList?.contains('toast'))layer.innerHTML=''},1800)}
 function ask(msg,yes){layer.innerHTML=`<div class="modal"><div class="card"><p>${esc(msg)}</p><div class="row"><button class="ghost" data-m="no">취소</button><button data-m="yes">확인</button></div></div></div>`;ask.yes=yes}
@@ -422,7 +422,7 @@ home(){const s=me(),T=TYPES[s.type],k=stepOf(s),bi=bigOf(k),td=s.habits[today()]
  <button class="sm ghost" style="width:100%;margin-top:10px" data-act="album">🌱 성장 앨범 · EXP 모으는 방법</button></div>
  <div class="menu"><button class="m1" data-act="units">📚 수업<small>배우고 퀴즈 풀기</small></button><button class="m2" data-act="habits">🎯 건강 목표<small>${s.goals?.length?`오늘 ${td.filter(t=>s.goals.some(g=>g.t===t)).length}/${s.goals.length}개 했어요`:'나의 목표 정하기'}</small></button>
  <button class="m3" data-act="diary">📔 감정 일기<small>${s.diary?.[today()]?'오늘 썼어요 ✓':'오늘 내 마음 적기'}</small></button><button class="m4" data-act="shop">🎀 꾸미기<small>포인트로 아이템 사기</small></button><button class="m1" style="grid-column:1/-1;min-height:72px" data-act="comm">💬 건강 나눔<small>목표 달성 인증하고 응원하기</small></button></div>
- <div class="row" style="margin-top:12px"><button class="ghost" data-act="mytype">🐾 내 유형</button><button class="ghost" data-act="themes">🎨 테마</button></div>${s.isT?'<div class="row" style="margin-top:10px"><button class="ghost" data-act="tpick">🐾 캐릭터·이름 바꾸기</button><button class="ghost" data-act="tout">로그아웃</button></div>':''}
+ <div class="row" style="margin-top:12px"><button class="ghost" data-act="mytype">🐾 내 유형</button><button class="ghost" data-act="themes">🎨 테마</button></div>${s.isT?'<div class="row" style="margin-top:10px"><button class="ghost" data-act="tpick">🐾 캐릭터·이름 바꾸기</button><button class="ghost" data-act="tout">로그아웃</button></div>':'<button class="ghost sm" style="width:100%;margin-top:14px;opacity:.85" data-act="sout">🚪 로그아웃 <span style="font-size:13px">(다른 친구가 이 기기를 쓸 때)</span></button>'}
  ${s.stickers.length?`<div class="card"><p class="muted" style="margin:0">선생님 스티커</p><p style="margin:4px 0 0">${s.stickers.slice(-6).map(x=>`⭐ ${esc(x.why||'칭찬')} (EXP +${x.n<5?x.n:Math.round(x.n/5)})`).join('<br>')}</p></div>`:''}`},
 mytype(){const s=me(),T=TYPES[s.type];return V.result().replace(/<button[^]*$/,'')+`<button style="width:100%" data-act="home">돌아가기</button>`},
 units(){const s=me();return`<h2>수업</h2>${db.units.map((u,i)=>{const d=s.done[u.id];return u.open?`<button class="opt" data-act="lesson" data-id="${esc(u.id)}"><span class="muted">${i+1}단원</span><br>${esc(u.title)} ${d?`<span class="chip" style="background:var(--teal)">완료 ${d.score}/${d.total}</span>`:''}</button>`:`<div class="opt" style="opacity:.55"><span class="muted">${i+1}단원</span><br>🔒 ${esc(u.title)} <span class="muted">— 곧 열려요</span></div>`}).join('')}<button class="ghost" style="width:100%" data-act="home">돌아가기</button>`},
@@ -518,7 +518,10 @@ set(){return`<div class="card"><h3 style="margin-top:0">건강 목표 목록</h3
  `}
 };
 
-function render(){if(S.grew!=null&&me()&&!me().isT){const k=S.grew;S.grew=null;setTimeout(()=>{layer.innerHTML=`<div class="modal"><div class="card" style="text-align:center"><p class="jua" style="font-size:26px;margin:0">✨ 쑥쑥 자랐어요!</p><div style="width:190px;margin:auto">${charSvg(me().type,me().worn,k)}</div><p class="jua" style="font-size:22px;margin:4px 0">${BIG[bigOf(k)].e} ${esc(STEPN[k])}</p><button style="width:100%" data-m="no">좋아요!</button></div></div>`},60)}S.grew=null;applyTheme(curTheme());document.documentElement.dataset.font=(db.cur&&db.students[db.cur]?.font)||db.font||'jua';app.innerHTML=V[S.view]();topBtn.textContent=S.view==='admin'||S.view==='login'?'나가기':db.cur==='T'&&me()?'관리':db.cur&&me()?'다른 친구':'선생님';
+function render(){if(S.grew!=null&&me()&&!me().isT){const k=S.grew;S.grew=null;setTimeout(()=>{layer.innerHTML=`<div class="modal"><div class="card" style="text-align:center"><p class="jua" style="font-size:26px;margin:0">✨ 쑥쑥 자랐어요!</p><div style="width:190px;margin:auto">${charSvg(me().type,me().worn,k)}</div><p class="jua" style="font-size:22px;margin:4px 0">${BIG[bigOf(k)].e} ${esc(STEPN[k])}</p><button style="width:100%" data-m="no">좋아요!</button></div></div>`},60)}S.grew=null;applyTheme(curTheme());document.documentElement.dataset.font=(db.cur&&db.students[db.cur]?.font)||db.font||'jua';app.innerHTML=V[S.view]();const inApp=db.cur&&me()&&S.view!=='loading';topBtn.textContent=S.view==='admin'||S.view==='login'?'나가기':db.cur==='T'&&me()?'관리':'선생님';
+ topBtn.hidden=!(S.view==='start'||S.view==='login'||S.view==='admin'||(db.cur==='T'&&me()));
+ backBtn.hidden=['start','home','loading','survey'].includes(S.view)||(S.view==='admin'&&!S.edit&&!S.sk)||S.view==='login';
+ homeBtn.hidden=!inApp||S.view==='home'||S.view==='survey';
  const f=document.getElementById('startForm');if(f)f.gr.onchange=()=>{f.cls.innerHTML=clsOpts(+f.gr.value)};if(f)f.onsubmit=async e=>{e.preventDefault();const grade=+f.gr.value,cls=+f.cls.value,no=+f.no.value,nick=f.nick.value.trim(),pin=f.pin.value.trim();if(!nick){S.err='닉네임을 써 주세요.';return render()}if(!/^[0-9]{4}$/.test(pin)){S.err='비밀번호는 숫자 4자리로 써 주세요.';return render()}
   const bt=f.querySelector('button[type=submit]');bt.disabled=true;bt.textContent='들어가는 중…';
   try{const r=await studentLogin(grade,cls,no,nick,pin);db.cur=r.k;save();const s=me();go(s.type?'home':'survey',{sv:{i:0,ans:[]}});if(r.isNew)toast('비밀번호를 꼭 기억해요!')}
@@ -529,7 +532,13 @@ function render(){if(S.grew!=null&&me()&&!me().isT){const k=S.grew;S.grew=null;s
  if(S.view==='login')document.getElementById('tem')?.focus();
  wirePhotos();const pf=document.getElementById('pphoto');if(pf)pf.onchange=async()=>{const fl=pf.files[0];if(!fl)return;S.ptext=document.getElementById('ptext').value;try{S.photo=await shrinkPhoto(fl);render()}catch(e){toast('이 사진은 올릴 수 없어요')}}}
 
-topBtn.onclick=()=>{if(S.view==='admin'||S.view==='login')return go(db.cur&&me()?.type?'home':'start',{edit:null,sk:null});if(db.cur==='T'&&me())return S.tAuth?go('admin'):go('login',{after:'admin'});if(db.cur&&me()){db.cur=null;save();go('loading');return freshIdentity().then(()=>go('start'))}go('login',{after:null})};
+topBtn.onclick=()=>{if(S.view==='admin'||S.view==='login')return go(db.cur&&me()?.type?'home':'start',{edit:null,sk:null});if(db.cur==='T'&&me())return S.tAuth?go('admin'):go('login',{after:'admin'});go('login',{after:null})};
+const PARENT={units:'home',lesson:'units',quiz:'lesson',habits:'home',goals:'home',diary:'home',album:'home',shop:'home',themes:'home',mytype:'home',comm:'home',result:'home',tpick:'home'};
+backBtn.onclick=()=>{if(S.view==='admin'){if(S.edit)return go('admin',{edit:null});if(S.sk)return go('admin',{sk:null,tab:'stu'})}
+ if(S.view==='goals'&&me()?.goals?.length)return go('habits',{gsel:null});
+ if(S.view==='comm'){const t=document.getElementById('ptext');if(t)S.ptext=t.value}
+ go(PARENT[S.view]||(db.cur&&me()?'home':'start'),{edit:null,sk:null})};
+homeBtn.onclick=()=>{if(S.view==='quiz'&&S.q&&S.q.i>0&&S.q.i<(db.units.find(x=>x.id===S.q.uid)?.quiz.length||0))return ask('퀴즈를 그만두고 처음 화면으로 갈까요?',()=>go('home',{edit:null,sk:null}));go(me()?.type?'home':'start',{edit:null,sk:null})};
 
 app.addEventListener('change',e=>{const t=e.target;if(t.id==='cmode'){db.comm.mode=t.value;save();toast('저장했어요')}if(t.id==='eg'){const c=document.getElementById('ec');c.innerHTML=clsOpts(+t.value)}});
 function readDiary(){const t=document.getElementById('dtext');if(!S.dd||!t)return;S.dd.text=t.value.trim();S.dd.lv=+document.getElementById('dlv').value;S.dd.share=!!document.getElementById('dshare')?.checked}
@@ -590,6 +599,7 @@ app.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b
  case'tt':S.tn=document.getElementById('tnick').value;S.tt=b.dataset.id;return render();
  case'tsave':{const n=document.getElementById('tnick').value.trim();if(!n)return toast('이름을 써 주세요');s.nick=n;s.type=S.tt||s.type||'quokka';save();return go('home')}
  case'tsurvey':{const n=document.getElementById('tnick').value.trim();if(n)s.nick=n;save();return go('survey',{sv:{i:0,ans:[]}})}
+ case'sout':return ask('로그아웃할까요? 다음에 들어올 때 비밀번호가 필요해요.',()=>{db.cur=null;save();go('loading');freshIdentity().then(()=>go('start'))});
  case'tout':db.cur=null;save();go('loading');return freshIdentity().then(loadConfig).then(()=>go('start'));
  case'spin':{const st=db.students[S.sk],v=document.getElementById('epin').value.trim();if(!/^[0-9]{4}$/.test(v))return toast('숫자 4자리로 써 주세요');const F=window.FB;F.setDoc(F.doc(F.db,'secrets',st.iid),{pin:v,key:S.sk}).then(()=>toast('비밀번호를 바꿨어요')).catch(()=>toast('바꾸지 못했어요'));return}
  case'stuback':return go('admin',{sk:null,tab:'stu'});
