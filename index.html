@@ -35,7 +35,7 @@ header .in{max-width:620px;margin:auto;display:flex;align-items:center;gap:8px;p
 header b{font-family:var(--hf);font-size:24px;font-weight:400;flex:1}
 header button{background:rgba(255,255,255,.25);color:inherit;font-size:15px;min-height:40px;padding:6px 12px;flex:none}header button[hidden]{display:none}@media(max-width:420px){header b{font-size:19px}header button{padding:6px 9px;font-size:14px}}
 main{max-width:620px;margin:auto;padding:12px 16px 60px}
-.hero{background:var(--main);color:var(--mainInk);margin:-12px -16px 0;padding:8px 20px 26px;border-radius:0 0 36px 36px;text-align:center}
+.hero{position:relative;background:var(--main);color:var(--mainInk);margin:-12px -16px 0;padding:8px 20px 26px;border-radius:0 0 36px 36px;text-align:center}
 .hero .ch{width:min(62vw,260px)}
 .ch{display:block;margin:auto}.hero .four .ch{width:100%}
 .bar{height:14px;background:light-dark(#f3e6da,#3d3448);border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:var(--sun);border-radius:99px}
@@ -62,6 +62,9 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 6px;b
 .stat{background:light-dark(#faf3ec,#332b3d);border-radius:16px;padding:10px;text-align:center;font-size:14px;line-height:1.35}.stat b{font-family:var(--hf);font-size:26px;font-weight:400}
 .meter{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;position:relative}.mq{min-height:96px;border-radius:18px;text-align:start;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;padding:12px;border:4px solid transparent}.mq small{font:14px/1.35 "Gowun Dodum",sans-serif}.mq.on{border-color:var(--ink)}
 .ax{grid-column:1/-1;font-size:13px;color:var(--sub)}.ax2{text-align:end}.mean{margin-top:12px;border-left:6px solid;border-radius:12px;padding:10px 14px;background:light-dark(#faf6f0,#332b3d)}
+.calbtn{position:absolute;right:14px;bottom:96px;width:58px;height:58px;min-height:0;padding:0;border-radius:18px;background:var(--card);color:var(--ink);box-shadow:0 4px 12px rgba(0,0,0,.15);display:grid;place-items:center;font-size:26px;line-height:1}.calbtn small{font:12px/1 var(--hf);margin-top:-6px}
+.mcd{aspect-ratio:1/1.35;border-radius:12px;background:light-dark(#faf3ec,#332b3d);display:flex;flex-direction:column;align-items:center;padding-top:3px;font-size:12px;gap:1px;overflow:hidden}.mcd.td{outline:2px solid var(--main)}.mcd svg{flex:none}.mcd .lc{white-space:nowrap;font-size:10px;line-height:14px;background:var(--main);color:var(--mainInk);border-radius:99px;padding:0 4px}.mcd .g{font-size:11px;border-radius:99px;padding:0 5px;line-height:16px}.mcd .g.all{background:var(--teal);color:#fff}.mcd .g.some{background:light-dark(#e6f4f1,#24413d);color:var(--teal)}
+.wrow{display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px;align-items:start;padding:12px 0;border-bottom:1px solid var(--line)}.wrow:last-child{border:0}
 .prog{display:flex;gap:6px;margin:6px 0 14px}.prog i{flex:1;height:8px;border-radius:9px;background:var(--line)}.prog i.on{background:var(--main)}
 </style>
 <header><div class="in"><button id="backBtn" type="button" aria-label="뒤로 가기">‹ 뒤로</button><b>뽀송뽀송 보건수업</b><button id="homeBtn" type="button" aria-label="처음 화면으로">🏠 처음으로</button><button id="topBtn" type="button">선생님</button></div></header>
@@ -223,6 +226,14 @@ const BGS=[{id:'theme',n:'테마 색'},{id:'cream',n:'크림',c:'#fff0da'},{id:'
 const themeBase=()=>{const t=THEMES.find(x=>x.id===curTheme())||THEMES[0];return t.bg||mixW([...t.c].sort((a,b)=>lumi(b)-lumi(a))[0],.6)};
 const curBg=()=>(db.cur&&db.students[db.cur]?.bg)||db.bg||'theme';
 function applyBg(){const B=BGS.find(x=>x.id===curBg())||BGS[0],r=document.documentElement.style;if(B.c)r.setProperty('--tbg',B.c);if(B.img){r.setProperty('--bgimg',B.img());document.body.style.backgroundSize=B.sz||'auto'}else{r.removeProperty('--bgimg');document.body.style.backgroundSize=''}}
+const classKey=s=>s&&!s.isT?s.grade+'-'+s.cls:null;
+const lessonOn=(s,k)=>{const c=classKey(s);const v=c&&(db.sched||{})[c];return v&&k in v?(v[k]||true):null};
+const unitName=id=>id===true||!id?'':(db.units.find(u=>u.id===id)?.title||'');
+function nextLesson(s){const c=classKey(s),v=c&&(db.sched||{})[c];if(!v)return null;const td=today();const k=Object.keys(v).filter(x=>x>=td).sort()[0];return k?{k,u:unitName(v[k])}:null}
+const mdd=k=>{const d=new Date(k+'T00:00');return`${d.getMonth()+1}/${d.getDate()}(${'일월화수목금토'[d.getDay()]})`};
+function dayCard(k){const s=me(),G=s.goals||[],L=(s.habits||{})[k]||[],e=(s.diary||{})[k],M=e?moodOf(e.mood):null,[y,mo,d]=k.split('-');
+ const ls=lessonOn(s,k);return`<div class="card"><h3 style="margin-top:0">${+mo}월 ${+d}일 기록</h3>${ls?`<p style="background:var(--main);color:var(--mainInk);border-radius:12px;padding:8px 12px">🏫 보건 수업 날이에요${unitName(ls)?` · ${esc(unitName(ls))}`:''}</p>`:''}<p class="jua" style="margin:0 0 4px">🎯 건강 목표</p>${G.length?G.map(g=>`<div style="padding:2px 0">${L.includes(g.t)?'✅':'⬜'} ${esc(g.t)}</div>`).join(''):'<p class="muted">아직 목표를 안 정했어요.</p>'}
+ <p class="jua" style="margin:12px 0 4px">📔 감정 일기</p>${e?`<div class="row" style="flex-wrap:nowrap;gap:10px"><span style="flex:none">${miniFace(e.mood,40)}</span><div><b>${esc(M.n)}</b> <span class="muted">${e.lv}/5</span>${e.text?`<br>${esc(e.text)}`:''}</div></div>`:'<p class="muted">이날은 일기를 안 썼어요.</p>'}</div>`}
 const curTheme=()=>(db.cur&&db.students[db.cur]?.theme)||db.theme||'coral';
 
 /* ---------- 기본 단원(첫 수업) ---------- */
@@ -259,7 +270,7 @@ quiz:[
 ]}];
 
 /* ---------- 저장 ---------- */
-let db={units:clone(DEFAULT_UNITS),students:{},gcls:{5:5},cur:null,teacherEmails:[]},prefs={};
+let db={units:clone(DEFAULT_UNITS),students:{},gcls:{5:5},cur:null,teacherEmails:[],sched:{}},prefs={};
 try{prefs=JSON.parse(localStorage.getItem(KEY+'-prefs'))||{}}catch(e){}
 db.theme=prefs.theme;db.font=prefs.font;db.bg=prefs.bg;db.mode=prefs.mode;
 if(!db.gcls){db.gcls={5:Math.max(5,db.classes||0)};const ns={};for(const[k,s]of Object.entries(db.students||{})){s.grade=s.grade||5;ns[s.grade+'-'+s.cls+'-'+s.no]=s}db.students=ns;if(db.cur&&!ns[db.cur])db.cur=ns['5-'+db.cur]?'5-'+db.cur:null;delete db.classes}
@@ -270,7 +281,7 @@ const when=ts=>{const d=new Date(ts);return`${d.getMonth()+1}/${d.getDate()} ${S
 const grades=()=>Object.keys(db.gcls).map(Number).filter(g=>db.gcls[g]>0).sort();
 const sid=s=>s.isT?'선생님':`${s.grade}학년 ${s.cls}반 ${s.no}번`;
 const clsOpts=g=>[...Array(db.gcls[g]||1)].map((_,i)=>`<option value="${i+1}">${i+1}반</option>`).join('');
-const CFGK=['units','goalOpts','ep','growN','gcls','comm','teacherEmails'];
+const CFGK=['units','goalOpts','ep','growN','gcls','comm','teacherEmails','sched'];
 const last={st:{},dia:{},cfg:null,posts:{}};
 const stripDiary=s=>{const r={...s};delete r.diary;return r};
 let syncT=null;
@@ -424,10 +435,10 @@ result(){const s=me(),T=TYPES[s.type];return`<div class="hero">${charSvg(s.type,
  <div class="card"><p>${esc(T.desc)}</p><p class="muted">나의 강점</p>${T.strong.map(chip).join('')}<p class="muted" style="margin-top:12px">함께 키워 볼 건강</p>${chip(T.grow)}<p>💡 ${esc(T.tip)}</p></div>
  <button style="width:100%" data-act="home">${esc(s.nick)}의 ${esc(T.name)} 만나러 가기</button>`},
 home(){const s=me(),T=TYPES[s.type],k=stepOf(s),bi=bigOf(k),td=s.habits[today()]||[],per=db.ep.per,ep=s.ep||0,cap=maxStepOf(s),locked=k>=cap&&k<MAXSTEP&&Math.floor(ep/per)>k,nb=BIG[bi+1];
- return`<div class="hero">${charSvg(s.type,s.worn,k)}<h2 style="margin:0">${esc(s.nick)}의 ${esc(T.name)}</h2><p style="margin:0">${BIG[bi].e} ${esc(STEPN[k])} · ${k+1}/${MAXSTEP+1}단계</p></div>
+ return`<div class="hero"><button class="calbtn" data-act="mycal" aria-label="나의 달력">📅<small>달력</small></button>${charSvg(s.type,s.worn,k)}<h2 style="margin:0">${esc(s.nick)}의 ${esc(T.name)}</h2><p style="margin:0">${BIG[bi].e} ${esc(STEPN[k])} · ${k+1}/${MAXSTEP+1}단계</p></div>
  <div class="card"><div class="row" style="justify-content:space-between"><span class="jua">🌱 EXP ${ep}</span><span class="jua">🪙 ${s.coins}</span></div>
  ${k>=MAXSTEP?'<p class="jua" style="margin:8px 0 0;font-size:20px">🎉 유능한 간호사가 되었어요!</p>':`<div class="bar" style="margin-top:8px"><i style="width:${locked?100:Math.min(100,(ep-k*per)/per*100)}%"></i></div>
- <p class="muted" style="margin:10px 0 0">${locked?`EXP는 충분해요! <b>${nb?.e||''} ${esc(nb?.n||'')}</b> 단계는 수업 퀴즈를 ${needLessons(bi+1)}개 끝내면 열려요 (지금 ${doneN(s)}개)`:`다음 성장까지 <b>${(k+1)*per-ep} EXP</b> 남았어요. EXP를 모으면 자라요!`}</p>`}
+ ${(()=>{const n=nextLesson(s);return n?`<p style="margin:10px 0 0;font-size:15px">🏫 다음 보건 수업: <b>${n.k===today()?'오늘!':mdd(n.k)}</b>${n.u?` · ${esc(n.u)}`:''}</p>`:''})()}<p class="muted" style="margin:10px 0 0">${locked?`EXP는 충분해요! <b>${nb?.e||''} ${esc(nb?.n||'')}</b> 단계는 수업 퀴즈를 ${needLessons(bi+1)}개 끝내면 열려요 (지금 ${doneN(s)}개)`:`다음 성장까지 <b>${(k+1)*per-ep} EXP</b> 남았어요. EXP를 모으면 자라요!`}</p>`}
  <button class="sm ghost" style="width:100%;margin-top:10px" data-act="album">🌱 성장 앨범 · EXP 모으는 방법</button></div>
  <div class="menu"><button class="m1" data-act="units">📚 수업<small>배우고 퀴즈 풀기</small></button><button class="m2" data-act="habits">🎯 건강 목표<small>${s.goals?.length?`오늘 ${td.filter(t=>s.goals.some(g=>g.t===t)).length}/${s.goals.length}개 했어요`:'나의 목표 정하기'}</small></button>
  <button class="m3" data-act="diary">📔 감정 일기<small>${s.diary?.[today()]?'오늘 썼어요 ✓':'오늘 내 마음 적기'}</small></button><button class="m4" data-act="shop">🎀 꾸미기<small>포인트로 아이템 사기</small></button><button class="m1" style="grid-column:1/-1;min-height:72px" data-act="comm">💬 건강 나눔<small>목표 달성 인증하고 응원하기</small></button></div>
@@ -462,6 +473,23 @@ comm(){const s=me(),fa=S.fa||'',pa=S.pa||'신체';if(!db.comm.on)return`<h2>건�
 shop(){const s=me(),st=stageOf(s);return`<h2>꾸미기</h2><p class="muted">🪙 ${s.coins} 포인트 · 같은 자리(머리·얼굴·목)에는 하나씩만 낄 수 있어요</p><div class="grid">${ITEMS.map(it=>{const own=s.owned.includes(it.id),on=s.worn.includes(it.id);
  return`<div class="item ${on?'on':''}">${charSvg(s.type,[...s.worn.filter(w=>ITEMS.find(x=>x.id===w).slot!==it.slot),it.id],st,it.name)}<div class="jua">${esc(it.name)}</div>${own?`<button class="sm ${on?'ghost':''}" style="width:100%" data-act="wear" data-id="${it.id}">${on?'벗기':'착용'}</button>`:`<button class="sm soft" style="width:100%" data-act="buy" data-id="${it.id}">🪙 ${it.price}</button>`}</div>`}).join('')}</div>
  <button class="ghost" style="width:100%;margin-top:14px" data-act="home">돌아가기</button>`},
+mycal(){const s=me(),mode=S.ct||'month',G=s.goals||[],td=today(),D=s.diary||{};
+ const gOf=k=>{const L=(s.habits||{})[k]||[];const n=G.length?G.filter(g=>L.includes(g.t)).length:L.length;return{n,all:G.length>0&&n>=G.length,L}};
+ const tabs=`<h2>나의 달력</h2><div class="tabs"><button class="sm ${mode==='month'?'':'ghost'}" data-act="ct" data-t="month">📅 월간</button><button class="sm ${mode==='week'?'':'ghost'}" data-act="ct" data-t="week">🗓️ 주간</button></div>`;
+ const legend=`<div class="row muted" style="gap:12px;font-size:13px;margin-top:10px"><span style="flex:none"><span class="g all" style="display:inline-block;background:var(--teal);color:#fff;border-radius:99px;padding:0 6px">🎯</span> 목표 모두 달성</span><span style="flex:none"><span style="display:inline-block;background:light-dark(#e6f4f1,#24413d);color:var(--teal);border-radius:99px;padding:0 6px">2/3</span> 일부 달성</span><span style="flex:none">😊 감정 일기</span><span style="flex:none"><span style="display:inline-block;background:var(--main);color:var(--mainInk);border-radius:99px;padding:0 6px">🏫</span> 보건 수업 날</span></div>`;
+ if(mode==='month'){const [y,m]=S.mc||(S.mc=[new Date().getFullYear(),new Date().getMonth()]),first=new Date(y,m,1).getDay(),N=new Date(y,m+1,0).getDate();let cells='',ga=0,dn=0;for(let i=0;i<first;i++)cells+='<div></div>';
+  for(let d=1;d<=N;d++){const k=dkey(new Date(y,m,d)),g=gOf(k),e=D[k];if(g.all)ga++;if(e)dn++;const ls=lessonOn(s,k);cells+=`<button class="mcd ${k===td?'td':''}" style="border:0;min-height:0;color:var(--ink);font-family:inherit;cursor:pointer;${ls?'box-shadow:inset 0 0 0 2px var(--main)':''}" data-act="cday" data-d="${k}"><span>${d}</span>${ls?'<span class="lc" aria-label="보건 수업">🏫</span>':''}${e?miniFace(e.mood,24):'<span style="height:20px"></span>'}${g.n?`<span class="g ${g.all?'all':'some'}">${g.all?'🎯':g.n+(G.length?'/'+G.length:'')}</span>`:''}</button>`}
+  const sel=S.cd&&S.cd.startsWith(y+'-'+String(m+1).padStart(2,'0'))?S.cd:null;
+  return tabs+`<div class="card"><div class="row" style="flex-wrap:nowrap"><button class="sm ghost" style="flex:none" data-act="mcm" data-d="-1" aria-label="이전 달">◀</button><span class="jua" style="text-align:center;font-size:21px">${y}년 ${m+1}월</span><button class="sm ghost" style="flex:none" data-act="mcm" data-d="1" aria-label="다음 달">▶</button></div>
+  <div class="cal">${'일월화수목금토'.split('').map(w=>`<div class="wk">${w}</div>`).join('')}${cells}</div>${legend}
+  <div class="row" style="margin-top:12px"><div class="stat"><b>${ga}</b>일<br><span class="muted">목표 모두 달성</span></div><div class="stat"><b>${dn}</b>일<br><span class="muted">감정 일기</span></div></div></div>
+  ${sel?dayCard(sel):'<p class="muted" style="text-align:center">날짜를 누르면 그날 기록을 자세히 볼 수 있어요.</p>'}`}
+ const base=new Date();base.setDate(base.getDate()-base.getDay()+7*(S.wk||0));const days=[...Array(7)].map((_,i)=>{const d=new Date(base);d.setDate(base.getDate()+i);return d});
+ return tabs+`<div class="card"><div class="row" style="flex-wrap:nowrap"><button class="sm ghost" style="flex:none" data-act="mcw" data-d="-1" aria-label="이전 주">◀</button><span class="jua" style="text-align:center;font-size:19px">${days[0].getMonth()+1}/${days[0].getDate()} ~ ${days[6].getMonth()+1}/${days[6].getDate()}</span><button class="sm ghost" style="flex:none" data-act="mcw" data-d="1" aria-label="다음 주">▶</button></div>
+ ${days.map(d=>{const k=dkey(d),g=gOf(k),e=D[k],M=e?moodOf(e.mood):null;return`<div class="wrow"><div style="text-align:center;${k===td?'color:var(--main)':''}"><b class="jua" style="font-size:18px">${'일월화수목금토'[d.getDay()]}</b><br><span class="muted">${d.getMonth()+1}/${d.getDate()}</span></div><div>
+  ${lessonOn(s,k)?`<div style="margin-bottom:4px"><span class="chip" style="background:var(--main);color:var(--mainInk)">🏫 보건 수업${unitName(lessonOn(s,k))?' · '+esc(unitName(lessonOn(s,k))):''}</span></div>`:''}<div style="margin-bottom:4px">${G.length?`<span class="chip" style="background:${g.all?'var(--teal)':g.n?'#7fb8ae':'#b9b0a8'}">${g.all?'🎯 목표 모두 달성!':`🎯 목표 ${g.n}/${G.length}`}</span>`:'<span class="muted" style="font-size:14px">건강 목표를 아직 안 정했어요</span>'}</div>
+  ${g.L.length?`<div class="muted" style="font-size:13px;line-height:1.4">${g.L.map(t=>'✓ '+esc(t)).join(' · ')}</div>`:''}
+  <div class="row" style="gap:6px;flex-wrap:nowrap;margin-top:6px">${e?`<span style="flex:none">${miniFace(e.mood,30)}</span><span>${esc(M.n)} <span class="muted">${e.lv}/5</span>${e.text?`<br><span class="muted" style="font-size:13px">${esc(e.text.slice(0,40))}${e.text.length>40?'…':''}</span>`:''}</span>`:'<span class="muted" style="font-size:14px">📔 일기 없음</span>'}</div></div></div>`}).join('')}${legend}</div>`},
 album(){const s=me(),k=stepOf(s),E=db.ep;return`<h2>성장 앨범</h2><p class="muted">아기부터 유능한 간호사까지 ${MAXSTEP+1}단계로 자라요. 큰 단계는 수업 진도에 맞춰 열려요.</p>
  ${BIG.map((B,bi)=>`<h3>${B.e} ${esc(B.n)} <span class="muted" style="font-size:14px">${bi?`수업 퀴즈 ${needLessons(bi)}개 이상`:'처음부터'}</span></h3><div class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">${[...Array(B.to-B.from+1)].map((_,j)=>{const t=B.from+j,got=t<=k;return`<div class="item ${t===k?'on':''}" style="padding:6px;${got?'':'opacity:.45;filter:grayscale(1)'}">${charSvg(s.type,got?s.worn:[],t,STEPN[t])}<div style="font-size:13px;line-height:1.3">${got?'':'🔒 '}${esc(STEPN[t])}<br><span class="muted">${t*E.per} EXP</span></div></div>`}).join('')}</div>`).join('')}
  <div class="card"><h3 style="margin-top:0">EXP 모으는 방법</h3><table><tbody>
@@ -503,7 +531,7 @@ admin(){if(S.sk&&db.students[S.sk]){const s=db.students[S.sk],D=s.diary||{};retu
  ${s.goals?.length?`<h3>건강 목표</h3><div class="card">${s.goals.map(g=>chip(g.a).replace('건강','')+' '+esc(g.t)).join('<br>')}</div>`:''}
  <h3>일기 쓴 날</h3><p class="muted">학생이 공유한 날은 기분이, 공유하지 않은 날은 ✓만 보여요.</p>${calHtml(D,false)}<h3>감정 곡선 (공유한 일기, 최근 1달)</h3>${curveHtml(D,30,true)}<button class="ghost" style="width:100%" data-act="stuback">학생 목록으로</button>`}
  const t=S.tab,tb=(k,n)=>`<button class="sm ${t===k?'':'ghost'}" data-act="tab" data-t="${k}">${n}</button>`;
- return`<h2>선생님 화면</h2><div class="tabs">${tb('units','단원·퀴즈')}${tb('stu','학생 관리')}${tb('comm','건강 나눔')}${tb('set','설정')}</div>`+(t==='units'?(S.edit?A.edit():A.units()):t==='stu'?A.stu():t==='comm'?A.comm():A.set())}
+ return`<h2>선생님 화면</h2><div class="tabs">${tb('units','단원·퀴즈')}${tb('stu','학생 관리')}${tb('sched','수업 일정')}${tb('comm','건강 나눔')}${tb('set','설정')}</div>`+(t==='units'?(S.edit?A.edit():A.units()):t==='stu'?A.stu():t==='comm'?A.comm():t==='sched'?A.sched():A.set())}
 };
 const A={
 units(){return db.units.map((u,i)=>`<div class="card"><div class="row"><div style="flex:1 1 60%"><span class="muted">${i+1}단원 ${u.open?'· 공개 중':'· 잠김'}</span><br><span class="jua" style="font-size:20px">${esc(u.title)}</span><br><span class="muted">퀴즈 ${u.quiz.length}문제</span></div>
@@ -516,6 +544,15 @@ edit(){const u=S.edit;return`<div class="card"><label for="ut">단원 이름</la
 stu(){const fg=S.fg||0,L=Object.entries(db.students).filter(([,s])=>!s.isT&&(!fg||s.grade===fg)).sort((a,b)=>a[1].grade-b[1].grade||a[1].cls-b[1].cls||a[1].no-b[1].no);const flt=`<div class="row" style="gap:8px">${[0,...grades()].map(g=>`<button class="sm ${fg===g?'':'ghost'}" style="flex:none" data-act="fg" data-g="${g}">${g?g+'학년':'전체'}</button>`).join('')}</div>`;if(!L.length)return flt+'<p class="muted">아직 이 기기에서 시작한 학생이 없어요.</p>';
  return flt+`<p class="muted">이 기기에 저장된 학생만 보여요. (3단계에서 서버를 연결하면 모든 기기의 학생이 모여요)</p><label for="why">스티커 이유</label><input id="why" placeholder="예: 발표를 잘했어요"><div class="scroll card" style="padding:8px"><table><thead><tr><th>학년-반-번호</th><th>닉네임</th><th>유형</th><th>성장</th><th>🪙</th><th>일기</th><th>스티커</th></tr></thead><tbody>${L.map(([k,s])=>`<tr><td>${s.grade}-${s.cls}-${s.no}</td><td>${esc(s.nick)}</td><td>${esc(TYPES[s.type]?.name||'설문 전')}</td><td>${stepOf(s)+1}단계<br><span class="muted">${s.ep||0} EXP</span></td><td>${s.coins}</td><td>${Object.keys(s.diary||{}).length}</td><td style="white-space:nowrap"><button class="sm ghost" data-act="stuview" data-k="${esc(k)}">관리</button> <button class="sm soft" data-act="stk" data-k="${esc(k)}" data-n="1">⭐1</button> <button class="sm soft" data-act="stk" data-k="${esc(k)}" data-n="2">⭐2</button> <button class="sm soft" data-act="stk" data-k="${esc(k)}" data-n="3">⭐3</button></td></tr>`).join('')}</tbody></table></div>${(()=>{const sh=[];L.forEach(([k,s])=>Object.entries(s.diary||{}).forEach(([d,x])=>{if(x.share)sh.push({d,s,x})}));sh.sort((a,b)=>b.d.localeCompare(a.d));
  return`<h3>선생님께 보낸 감정 일기</h3>`+(sh.length?sh.slice(0,40).map(({d,s,x})=>{const m=moodOf(x.mood);return`<div class="card" style="padding:12px;margin:8px 0;border-left:8px solid ${m.c}"><span class="muted">${d} · ${sid(s)} ${esc(s.nick)}</span><br><b class="jua">${m.n} ${x.lv}/5</b>${isHard(x.mood)&&x.lv>=4?' <span class="chip" style="background:#e05a5a">살펴보기</span>':''}<br>${esc(x.text)}${x.cope?.length?`<br><span class="muted">마음 돌보기: ${x.cope.map(esc).join(', ')}</span>`:''}</div>`}).join(''):'<p class="muted">아직 공유된 일기가 없어요. 학생이 "보건 선생님께도 보여 줄래요"를 골라야 보여요.</p>')})()}`},
+sched(){const G=grades(),c=S.sc||(G.includes(5)?'5-1':G[0]+'-1'),[g]=c.split('-').map(Number),v=(db.sched||{})[c]||{},[y,m]=S.sm||(S.sm=[new Date().getFullYear(),new Date().getMonth()]),first=new Date(y,m,1).getDay(),N=new Date(y,m+1,0).getDate();let cells='';for(let i=0;i<first;i++)cells+='<div></div>';
+ for(let d=1;d<=N;d++){const k=dkey(new Date(y,m,d)),on=k in v;cells+=`<button class="cd" style="border:0;min-height:0;cursor:pointer;font-family:inherit;${on?'background:var(--main);color:var(--mainInk)':'color:var(--ink)'}" data-act="stog" data-d="${k}" aria-pressed="${on}"><span>${d}</span>${on?'🏫':''}</button>`}
+ const list=Object.keys(v).sort();
+ return`<div class="card"><p class="muted" style="margin-top:0">반을 고르고 달력에서 보건 수업 날짜를 누르세요. 다시 누르면 빠져요. 학생 달력과 홈 화면에 보여요.</p>
+ <div class="row"><div><label for="scg">학년·반</label><select id="scg">${G.map(gg=>[...Array(db.gcls[gg])].map((_,i)=>`<option value="${gg}-${i+1}" ${c===gg+'-'+(i+1)?'selected':''}>${gg}학년 ${i+1}반</option>`).join('')).join('')}</select></div></div>
+ <div class="row" style="flex-wrap:nowrap;margin-top:12px"><button class="sm ghost" style="flex:none" data-act="smm" data-d="-1" aria-label="이전 달">◀</button><span class="jua" style="text-align:center;font-size:20px">${y}년 ${m+1}월</span><button class="sm ghost" style="flex:none" data-act="smm" data-d="1" aria-label="다음 달">▶</button></div>
+ <div class="cal">${'일월화수목금토'.split('').map(w=>`<div class="wk">${w}</div>`).join('')}${cells}</div>
+ <button class="sm ghost" style="width:100%;margin-top:12px" data-act="scopy">이 반 일정을 ${g}학년 모든 반에 똑같이 넣기</button></div>
+ <h3>${esc(c.replace('-','학년 '))}반 수업 날짜 (${list.length}번)</h3>${list.length?list.map((k,i)=>`<div class="card row" style="padding:10px 14px;margin:6px 0"><span style="flex:0 0 auto" class="jua">${i+1}차시 · ${mdd(k)}</span><select data-sk="${k}" style="flex:1 1 140px" aria-label="${mdd(k)} 단원"><option value="">단원 고르기(선택)</option>${db.units.map(u=>`<option value="${esc(u.id)}" ${v[k]===u.id?'selected':''}>${esc(u.title)}</option>`).join('')}</select></div>`).join(''):'<p class="muted">아직 정한 날짜가 없어요.</p>'}`},
 comm(){const L=db.posts.slice().sort((a,b)=>(a.ok-b.ok)||((b.flag?1:0)-(a.flag?1:0))||b.ts-a.ts);
  return`<div class="card"><div class="row"><span class="jua" style="font-size:20px">게시판 ${db.comm.on?'열림':'닫힘'}</span><button class="sm ${db.comm.on?'ghost':''}" style="flex:none" data-act="con">${db.comm.on?'닫기':'열기'}</button></div>
  <label for="cmode">새 글 공개 방법</label><select id="cmode" data-act2="cmode"><option value="open" ${db.comm.mode==='open'?'selected':''}>바로 공개</option><option value="check" ${db.comm.mode==='check'?'selected':''}>선생님 확인 후 공개</option></select></div>
@@ -544,14 +581,14 @@ function render(){if(S.grew!=null&&me()&&!me().isT){const k=S.grew;S.grew=null;s
  wirePhotos();const pf=document.getElementById('pphoto');if(pf)pf.onchange=async()=>{const fl=pf.files[0];if(!fl)return;S.ptext=document.getElementById('ptext').value;try{S.photo=await shrinkPhoto(fl);render()}catch(e){toast('이 사진은 올릴 수 없어요')}}}
 
 topBtn.onclick=()=>{if(S.view==='admin'||S.view==='login')return go(db.cur&&me()?.type?'home':'start',{edit:null,sk:null});if(db.cur==='T'&&me())return S.tAuth?go('admin'):go('login',{after:'admin'});go('login',{after:null})};
-const PARENT={units:'home',lesson:'units',quiz:'lesson',habits:'home',goals:'home',diary:'home',album:'home',shop:'home',themes:'home',mytype:'home',comm:'home',result:'home',tpick:'home'};
+const PARENT={mycal:'home',units:'home',lesson:'units',quiz:'lesson',habits:'home',goals:'home',diary:'home',album:'home',shop:'home',themes:'home',mytype:'home',comm:'home',result:'home',tpick:'home'};
 backBtn.onclick=()=>{if(S.view==='admin'){if(S.edit)return go('admin',{edit:null});if(S.sk)return go('admin',{sk:null,tab:'stu'})}
  if(S.view==='goals'&&me()?.goals?.length)return go('habits',{gsel:null});
  if(S.view==='comm'){const t=document.getElementById('ptext');if(t)S.ptext=t.value}
  go(PARENT[S.view]||(db.cur&&me()?'home':'start'),{edit:null,sk:null})};
 homeBtn.onclick=()=>{if(S.view==='quiz'&&S.q&&S.q.i>0&&S.q.i<(db.units.find(x=>x.id===S.q.uid)?.quiz.length||0))return ask('퀴즈를 그만두고 처음 화면으로 갈까요?',()=>go('home',{edit:null,sk:null}));go(me()?.type?'home':'start',{edit:null,sk:null})};
 
-app.addEventListener('change',e=>{const t=e.target;if(t.id==='cmode'){db.comm.mode=t.value;save();toast('저장했어요')}if(t.id==='eg'){const c=document.getElementById('ec');c.innerHTML=clsOpts(+t.value)}});
+app.addEventListener('change',e=>{const t=e.target;if(t.id==='scg'){S.sc=t.value;return render()}if(t.dataset.sk){const c=document.getElementById('scg').value;db.sched[c][t.dataset.sk]=t.value;save();toast('저장했어요')}if(t.id==='cmode'){db.comm.mode=t.value;save();toast('저장했어요')}if(t.id==='eg'){const c=document.getElementById('ec');c.innerHTML=clsOpts(+t.value)}});
 function readDiary(){const t=document.getElementById('dtext');if(!S.dd||!t)return;S.dd.text=t.value.trim();S.dd.lv=+document.getElementById('dlv').value;S.dd.share=!!document.getElementById('dshare')?.checked}
 function readEdit(){const u=S.edit;u.title=document.getElementById('ut').value.trim()||'새 단원';u.goal=document.getElementById('ug').value.trim();u.body=document.getElementById('ub').value;
  document.querySelectorAll('[data-f]').forEach(el=>{const q=u.quiz[+el.dataset.i],f=el.dataset.f,v=el.value;if(f==='c')q.c=v.split('\n').map(x=>x.trim()).filter(Boolean);else if(f==='a')q.a=Math.max(0,(+v||1)-1);else q[f]=v.trim()})}
@@ -562,7 +599,11 @@ app.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b
   const sc={a:0,b:0};SURVEY.forEach((q,i)=>{if(S.sv.ans[i]===0)sc[q.ax]++});
   const act=sc.a>2||(sc.a===2&&S.sv.ans[0]===0),tog=sc.b>2||(sc.b===2&&S.sv.ans[1]===0);
   s.type=act?(tog?'quokka':'rabbit'):(tog?'sheep':'cat');s.survey=S.sv.ans;save();return go('result')}
- case'home':return go('home');case'units':return go('units');case'habits':return go('habits');case'shop':return go('shop');case'mytype':return go('mytype');case'themes':return go('themes');case'album':return go('album');case'diary':return go('diary',{dd:null,dq:null,dtab:'write',cal:null});
+ case'home':return go('home');case'units':return go('units');case'habits':return go('habits');case'shop':return go('shop');case'mytype':return go('mytype');case'themes':return go('themes');case'album':return go('album');case'mycal':return go('mycal',{ct:S.ct||'month',cd:null});
+ case'ct':S.ct=b.dataset.t;return render();
+ case'cday':S.cd=b.dataset.d;render();document.querySelector('main .card:last-of-type')?.scrollIntoView({behavior:'smooth',block:'nearest'});return;
+ case'mcm':{const [y,m]=S.mc,d=new Date(y,m+(+b.dataset.d),1);S.mc=[d.getFullYear(),d.getMonth()];S.cd=null;return render()}
+ case'mcw':S.wk=(S.wk||0)+(+b.dataset.d);return render();case'diary':return go('diary',{dd:null,dq:null,dtab:'write',cal:null});
  case'dtab':readDiary();S.dtab=b.dataset.t;return render();
  case'cdays':S.cdays=+b.dataset.n;return render();
  case'calm':{const [y,m]=S.cal,d=new Date(y,m+(+b.dataset.d),1);S.cal=[d.getFullYear(),d.getMonth()];return render()}
@@ -615,6 +656,9 @@ app.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b
  case'sout':return ask('로그아웃할까요? 다음에 들어올 때 비밀번호가 필요해요.',()=>{db.cur=null;save();go('loading');freshIdentity().then(()=>go('start'))});
  case'tout':db.cur=null;save();go('loading');return freshIdentity().then(loadConfig).then(()=>go('start'));
  case'spin':{const st=db.students[S.sk],v=document.getElementById('epin').value.trim();if(!/^[0-9]{4}$/.test(v))return toast('숫자 4자리로 써 주세요');const F=window.FB;F.setDoc(F.doc(F.db,'secrets',st.iid),{pin:v,key:S.sk}).then(()=>toast('비밀번호를 바꿨어요')).catch(()=>toast('바꾸지 못했어요'));return}
+ case'stog':{const c=document.getElementById('scg').value,k=b.dataset.d;db.sched=db.sched||{};const v=db.sched[c]||(db.sched[c]={});if(k in v)delete v[k];else v[k]='';S.sc=c;save();return render()}
+ case'smm':{const [y,m]=S.sm,d=new Date(y,m+(+b.dataset.d),1);S.sm=[d.getFullYear(),d.getMonth()];return render()}
+ case'scopy':{const c=document.getElementById('scg').value,[g]=c.split('-');return ask(`${g}학년 모든 반 일정을 이 반과 똑같이 바꿀까요?`,()=>{for(let i=1;i<=(db.gcls[g]||0);i++){const k=g+'-'+i;if(k!==c)db.sched[k]=clone(db.sched[c]||{})}save();toast('복사했어요');render()})}
  case'stuback':return go('admin',{sk:null,tab:'stu'});
  case'edit':return go('admin',{edit:clone(db.units.find(x=>x.id===b.dataset.id))});
  case'newunit':return go('admin',{edit:{id:'u'+Date.now(),title:'새 단원',open:false,goal:'',body:'# 소제목\n- 배우는 내용',quiz:[],isNew:true}});
