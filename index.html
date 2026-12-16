@@ -12,7 +12,7 @@
 :root{--hf:'Jua','Gowun Dodum',sans-serif;color-scheme:light dark;--bg:light-dark(var(--tbg,#fff6ec),#1c1824);--card:light-dark(#fff,#2a2433);--ink:light-dark(#2b2233,#f6eefb);--sub:light-dark(#75677f,#b9abc5);--line:light-dark(#f0e2d4,#3d3448);--main:#ff7a59;--mainInk:#fff;--teal:light-dark(#1f8a80,#5cc8bc);--sun:#ffd166;--body:#ff7a59;--mind:#7b6cf6;--soc:#1f8a80}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);background-image:var(--bgimg,none);background-attachment:fixed;color:var(--ink);font:17px/1.6 "Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip}
 h1,h2,h3,.jua,button{font-family:var(--hf);font-weight:400}
 h1{font-size:clamp(30px,7vw,44px);line-height:1.1;margin:0 0 8px}h2{font-size:28px;line-height:1.15;margin:0 0 10px}h3{font-size:21px;margin:18px 0 6px}
 button{font-size:18px;border:0;border-radius:16px;padding:12px 18px;min-height:48px;cursor:pointer;background:var(--main);color:var(--mainInk)}
@@ -214,6 +214,14 @@ function applyTheme(id){const t=THEMES.find(x=>x.id===id)||THEMES[0],r=document.
  const light=[...t.c].sort((a,b)=>lumi(b)-lumi(a))[0],rest=t.c.filter((_,i)=>i!==t.main);
  r.setProperty('--main',m);r.setProperty('--mainInk',inkFor(m));r.setProperty('--tbg',t.bg||mixW(light,.6));
  [m,...rest].forEach((c,i)=>{r.setProperty('--m'+(i+1),c);r.setProperty('--m'+(i+1)+'i',inkFor(c))})}
+const MIX=(p)=>`color-mix(in srgb,var(--main) ${p}%,transparent)`;
+const HEART="url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44'%3E%3Cpath d='M22 30c-6-4.5-10-8-10-12a5 5 0 0 1 10-1 5 5 0 0 1 10 1c0 4-4 7.5-10 12z' fill='%23ff8fab' fill-opacity='.22'/%3E%3C/svg%3E\")";
+const STAR="url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cpath d='M24 12l3 7 7 3-7 3-3 7-3-7-7-3 7-3z' fill='%23f6c445' fill-opacity='.35'/%3E%3C/svg%3E\")";
+const BGS=[{id:'theme',n:'테마 색'},{id:'cream',n:'크림',c:'#fff6ec'},{id:'white',n:'하양',c:'#ffffff'},{id:'pink',n:'연분홍',c:'#fdeef2'},{id:'peach',n:'복숭아',c:'#ffeadd'},{id:'lemon',n:'레몬',c:'#fffbe1'},{id:'mint',n:'민트',c:'#e7f6ef'},{id:'sky',n:'하늘',c:'#e7f2fd'},{id:'lav',n:'라벤더',c:'#f1ebfb'},
+ {id:'dots',n:'물방울',img:()=>`radial-gradient(${MIX(22)} 2.6px,transparent 3.2px)`,sz:'22px 22px'},{id:'check',n:'체크',img:()=>`linear-gradient(90deg,${MIX(9)} 50%,transparent 50%),linear-gradient(${MIX(9)} 50%,transparent 50%)`,sz:'30px 30px'},
+ {id:'stripe',n:'줄무늬',img:()=>`repeating-linear-gradient(45deg,${MIX(10)} 0 9px,transparent 9px 24px)`},{id:'heart',n:'하트',img:()=>HEART},{id:'star',n:'반짝',img:()=>STAR}];
+const curBg=()=>(db.cur&&db.students[db.cur]?.bg)||db.bg||'theme';
+function applyBg(){const B=BGS.find(x=>x.id===curBg())||BGS[0],r=document.documentElement.style;if(B.c)r.setProperty('--tbg',B.c);if(B.img){r.setProperty('--bgimg',B.img());document.body.style.backgroundSize=B.sz||'auto'}else{r.removeProperty('--bgimg');document.body.style.backgroundSize=''}}
 const curTheme=()=>(db.cur&&db.students[db.cur]?.theme)||db.theme||'coral';
 
 /* ---------- 기본 단원(첫 수업) ---------- */
@@ -252,7 +260,7 @@ quiz:[
 /* ---------- 저장 ---------- */
 let db={units:clone(DEFAULT_UNITS),students:{},gcls:{5:5},cur:null,teacherEmails:[]},prefs={};
 try{prefs=JSON.parse(localStorage.getItem(KEY+'-prefs'))||{}}catch(e){}
-db.theme=prefs.theme;db.font=prefs.font;
+db.theme=prefs.theme;db.font=prefs.font;db.bg=prefs.bg;
 if(!db.gcls){db.gcls={5:Math.max(5,db.classes||0)};const ns={};for(const[k,s]of Object.entries(db.students||{})){s.grade=s.grade||5;ns[s.grade+'-'+s.cls+'-'+s.no]=s}db.students=ns;if(db.cur&&!ns[db.cur])db.cur=ns['5-'+db.cur]?'5-'+db.cur:null;delete db.classes}
 db.goalOpts=db.goalOpts||{신체:['30분 이상 운동하기','물 5컵 이상 마시기','밥 먹고 이 닦기','비누로 30초 손 씻기','9시간 푹 자기','채소·과일 골고루 먹기','바른 자세로 앉기','스마트폰·게임 1시간 이하'],정신:['심호흡·스트레칭으로 마음 쉬기','오늘 좋았던 일 3가지 떠올리기','나에게 칭찬 한마디 하기','좋아하는 취미 즐기기','걱정을 믿는 어른에게 이야기하기','책 읽기 20분'],사회:['가족·친구에게 고마운 말 하기','먼저 밝게 인사하기','친구 도와주기','가족과 오늘 있었던 일 이야기하기','고운 말 쓰기','차례와 규칙 지키기']};
 db.comm=db.comm||{on:true,mode:'open'};db.posts=db.posts||[];
@@ -265,7 +273,7 @@ const CFGK=['units','goalOpts','ep','growN','gcls','comm','teacherEmails'];
 const last={st:{},dia:{},cfg:null,posts:{}};
 const stripDiary=s=>{const r={...s};delete r.diary;return r};
 let syncT=null;
-const save=()=>{try{localStorage.setItem(KEY+'-prefs',JSON.stringify({theme:db.theme,font:db.font,cur:db.cur&&db.cur!=='T'?db.cur:null}))}catch(e){}clearTimeout(syncT);syncT=setTimeout(sync,250)};
+const save=()=>{try{localStorage.setItem(KEY+'-prefs',JSON.stringify({theme:db.theme,font:db.font,bg:db.bg,cur:db.cur&&db.cur!=='T'?db.cur:null}))}catch(e){}clearTimeout(syncT);syncT=setTimeout(sync,250)};
 async function sync(){const F=window.FB;if(!F||!F.auth.currentUser)return;const W=[];
  if(S.tAuth){const c={};CFGK.forEach(k=>c[k]=db[k]);const j=JSON.stringify(c);if(j!==last.cfg){last.cfg=j;W.push(F.setDoc(F.doc(F.db,'app','config'),c))}}
  for(const[k,s]of Object.entries(db.students)){if(!s.iid)continue;const d=stripDiary(s),j=JSON.stringify(d);if(last.st[s.iid]!==j){last.st[s.iid]=j;W.push(F.setDoc(F.doc(F.db,'students',s.iid),d))}
@@ -478,7 +486,8 @@ diary(){const s=me(),d=today(),old=s.diary||{},e=S.dd||(S.dd=old[d]?clone(old[d]
  <button style="width:100%;margin-top:14px" data-act="savediary">${old[d]?'고쳐서 저장하기':'일기 저장하기'}</button></div>`:''}
  ${past.length?`<h3>지난 일기</h3>${past.map(k=>{const x=old[k],m=moodOf(x.mood);return`<div class="card row" style="padding:12px;margin:8px 0;flex-wrap:nowrap"><div style="flex:0 0 56px;background:${m.c}55;border-radius:14px">${charSvg(s.type,[],-1,m.n,m.f)}</div><div><span class="muted">${k.slice(5).replace('-','월 ')}일 · ${m.n} ${x.lv}/5</span><br>${esc(x.text)||'<span class="muted">(내용 없음)</span>'}</div></div>`}).join('')}`:''}
  <button class="ghost" style="width:100%;margin-top:10px" data-act="home">돌아가기</button>`},
-themes(){const cur=curTheme(),fc=(me()?.font)||db.font||'jua';return`<h2>테마 바꾸기</h2><div class="card"><p class="jua" style="margin:0 0 8px;font-size:20px">제목 글씨체</p><div class="row" style="gap:10px">${[['jua','주아체',"'Jua'"],['pdh','박다현체',"'PDH','Jua'"],['avo','아보카동체',"'Avocadong','Jua'"]].map(([k,n,f])=>`<button class="th ${fc===k?'on':''}" style="text-align:center;padding:12px" data-act="font" data-id="${k}" aria-pressed="${fc===k}"><span style="font-family:${f},sans-serif;font-size:26px;display:block">뽀송뽀송 보건수업</span><span class="muted">${fc===k?'✓ ':''}${n}</span></button>`).join('')}</div></div><p class="muted" style="font-size:13px;margin:8px 0 0">아보카동체: 페어 타입 파운드리(SIL 오픈 폰트 라이선스)</p><p class="jua" style="margin:14px 0 8px;font-size:20px">색 테마</p><p class="muted">마음에 드는 색을 눌러 보세요. 바로 바뀌어요.</p><div class="grid">${THEMES.map(t=>`<button class="th ${t.id===cur?'on':''}" data-act="theme" data-id="${t.id}" aria-pressed="${t.id===cur}"><span class="sw">${t.c.map(c=>`<i style="background:${c}"></i>`).join('')}</span><span class="jua" style="display:block;margin:6px 4px 2px;font-size:17px">${t.id===cur?'✓ ':''}${esc(t.name)}</span></button>`).join('')}</div><button style="width:100%;margin-top:14px" data-act="home">돌아가기</button>`},
+themes(){const cur=curTheme(),fc=(me()?.font)||db.font||'jua';return`<h2>테마 바꾸기</h2><div class="card"><p class="jua" style="margin:0 0 8px;font-size:20px">제목 글씨체</p><div class="row" style="gap:10px">${[['jua','주아체',"'Jua'"],['pdh','박다현체',"'PDH','Jua'"],['avo','아보카동체',"'Avocadong','Jua'"]].map(([k,n,f])=>`<button class="th ${fc===k?'on':''}" style="text-align:center;padding:12px" data-act="font" data-id="${k}" aria-pressed="${fc===k}"><span style="font-family:${f},sans-serif;font-size:26px;display:block">뽀송뽀송 보건수업</span><span class="muted">${fc===k?'✓ ':''}${n}</span></button>`).join('')}</div></div><p class="muted" style="font-size:13px;margin:8px 0 0">아보카동체: 페어 타입 파운드리(SIL 오픈 폰트 라이선스)</p><p class="jua" style="margin:14px 0 8px;font-size:20px">바탕</p><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px">${BGS.map(B=>{const on=curBg()===B.id,st=B.img?`background:var(--bg);background-image:${B.img()};background-size:${B.sz||'auto'}`:B.c?`background:${B.c}`:'background:var(--bg)';return`<button class="th ${on?'on':''}" style="padding:6px;text-align:center" data-act="bg" data-id="${B.id}" aria-pressed="${on}"><span style="display:block;height:52px;border-radius:12px;border:1px solid var(--line);${st}"></span><span style="font-size:13px">${on?'✓ ':''}${B.n}</span></button>`}).join('')}</div><p class="muted" style="font-size:13px;margin:6px 0 0">무늬는 지금 테마 색으로 그려져요.</p>
+ <p class="jua" style="margin:14px 0 8px;font-size:20px">색 테마</p><p class="muted">마음에 드는 색을 눌러 보세요. 바로 바뀌어요.</p><div class="grid">${THEMES.map(t=>`<button class="th ${t.id===cur?'on':''}" data-act="theme" data-id="${t.id}" aria-pressed="${t.id===cur}"><span class="sw">${t.c.map(c=>`<i style="background:${c}"></i>`).join('')}</span><span class="jua" style="display:block;margin:6px 4px 2px;font-size:17px">${t.id===cur?'✓ ':''}${esc(t.name)}</span></button>`).join('')}</div><button style="width:100%;margin-top:14px" data-act="home">돌아가기</button>`},
 tpick(){const s=me(),cur=S.tt||s.type||'quokka';return`<h2>선생님 캐릭터 정하기</h2><p class="muted">학년·반·번호 없이 선생님 계정으로 앱을 써요. 캐릭터를 바로 고르거나 설문으로 정할 수 있어요.</p>
  <div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">${Object.entries(TYPES).map(([k,T])=>`<button class="th ${cur===k?'on':''}" style="text-align:center" data-act="tt" data-id="${k}" aria-pressed="${cur===k}">${charSvg(k,[],-1)}<span class="jua" style="font-size:18px">${esc(T.name)}</span></button>`).join('')}</div>
  <label for="tnick">이름 (학생들에게 보여요)</label><input id="tnick" maxlength="10" value="${esc(S.tn??s.nick)}">
@@ -518,7 +527,7 @@ set(){return`<div class="card"><h3 style="margin-top:0">건강 목표 목록</h3
  `}
 };
 
-function render(){if(S.grew!=null&&me()&&!me().isT){const k=S.grew;S.grew=null;setTimeout(()=>{layer.innerHTML=`<div class="modal"><div class="card" style="text-align:center"><p class="jua" style="font-size:26px;margin:0">✨ 쑥쑥 자랐어요!</p><div style="width:190px;margin:auto">${charSvg(me().type,me().worn,k)}</div><p class="jua" style="font-size:22px;margin:4px 0">${BIG[bigOf(k)].e} ${esc(STEPN[k])}</p><button style="width:100%" data-m="no">좋아요!</button></div></div>`},60)}S.grew=null;applyTheme(curTheme());document.documentElement.dataset.font=(db.cur&&db.students[db.cur]?.font)||db.font||'jua';app.innerHTML=V[S.view]();const inApp=db.cur&&me()&&S.view!=='loading';topBtn.textContent=S.view==='admin'||S.view==='login'?'나가기':db.cur==='T'&&me()?'관리':'선생님';
+function render(){if(S.grew!=null&&me()&&!me().isT){const k=S.grew;S.grew=null;setTimeout(()=>{layer.innerHTML=`<div class="modal"><div class="card" style="text-align:center"><p class="jua" style="font-size:26px;margin:0">✨ 쑥쑥 자랐어요!</p><div style="width:190px;margin:auto">${charSvg(me().type,me().worn,k)}</div><p class="jua" style="font-size:22px;margin:4px 0">${BIG[bigOf(k)].e} ${esc(STEPN[k])}</p><button style="width:100%" data-m="no">좋아요!</button></div></div>`},60)}S.grew=null;applyTheme(curTheme());applyBg();document.documentElement.dataset.font=(db.cur&&db.students[db.cur]?.font)||db.font||'jua';app.innerHTML=V[S.view]();const inApp=db.cur&&me()&&S.view!=='loading';topBtn.textContent=S.view==='admin'||S.view==='login'?'나가기':db.cur==='T'&&me()?'관리':'선생님';
  topBtn.hidden=!(S.view==='start'||S.view==='login'||S.view==='admin'||(db.cur==='T'&&me()));
  backBtn.hidden=['start','home','loading','survey'].includes(S.view)||(S.view==='admin'&&!S.edit&&!S.sk)||S.view==='login';
  homeBtn.hidden=!inApp||S.view==='home'||S.view==='survey';
@@ -560,6 +569,7 @@ app.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b
  case'dq':readDiary();S.dq=b.dataset.q;return render();
  case'cope':{readDiary();const c=b.dataset.c,L=S.dd.cope,i=L.indexOf(c);i<0?L.push(c):L.splice(i,1);return render()}
  case'savediary':{readDiary();const e=S.dd;if(!e.mood)return toast('기분을 골라 주세요');s.diary=s.diary||{};const first=!s.diary[today()];s.diary[today()]={...e,ts:Date.now()};if(first){give(s,5);addEp(s,db.ep.diary)}save();S.dd=null;toast(first?`일기를 썼어요! 🌱 +${db.ep.diary} · 🪙 +5`:'고쳐서 저장했어요');return go('diary',{dd:null})}
+ case'bg':{s.bg=b.dataset.id;db.bg=b.dataset.id;save();return render()}
  case'font':{s.font=b.dataset.id;db.font=b.dataset.id;save();return render()}
  case'theme':{s.theme=b.dataset.id;db.theme=b.dataset.id;save();return render()}
  case'lesson':return go('lesson',{uid:b.dataset.id});
