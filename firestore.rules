@@ -1,0 +1,91 @@
+rules_version = '2';
+// 뽀송뽀송 보건수업 - Firestore 보안 규칙
+// Firebase 콘솔 > Firestore > 규칙 탭에 이 내용을 붙여넣고 [게시]를 누르세요.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signed() { return request.auth != null; }
+    function path(p) { return /databases/$(database)/documents/$(p); }
+    function cfgExists() { return exists(/databases/$(database)/documents/app/config); }
+    function cfg() { return get(/databases/$(database)/documents/app/config).data; }
+
+    // 선생님: 대표 이메일 + 설정에 적은 이메일
+    function isTeacher() {
+      return signed() && request.auth.token.email != null && (
+        request.auth.token.email.lower() == 'jinnyk0427@gmail.com' ||
+        (cfgExists() && request.auth.token.email.lower() in cfg().get('teacherEmails', []))
+      );
+    }
+
+    // 학생 본인: 처음 등록한 기기이거나, 비밀번호로 확인받은 기기
+    function claimed(iid) {
+      return signed() && exists(/databases/$(database)/documents/claims/$(iid + '_' + request.auth.uid));
+    }
+    function ownsIid(iid) {
+      return signed() && (
+        get(/databases/$(database)/documents/students/$(iid)).data.owner == request.auth.uid ||
+        claimed(iid)
+      );
+    }
+    function ownsKey(k) {
+      return signed() && exists(/databases/$(database)/documents/keys/$(k)) &&
+        ownsIid(get(/databases/$(database)/documents/keys/$(k)).data.iid);
+    }
+
+    // 앱 설정(단원, 퀴즈, 목표, EXP 등): 모두 읽기, 선생님만 쓰기
+    match /app/config {
+      allow read: if signed();
+      allow write: if isTeacher();
+    }
+
+    // 학년-반-번호 → 학생 id 안내표
+    match /keys/{k} {
+      allow read: if signed();
+      allow create: if isTeacher() || (signed() && !exists(path('keys/' + k)) &&
+        getAfter(/databases/$(database)/documents/students/$(request.resource.data.iid)).data.owner == request.auth.uid);
+      allow update, delete: if isTeacher();
+    }
+
+    // 학생 기록
+    match /students/{iid} {
+      allow read: if isTeacher() || (signed() && resource.data.owner == request.auth.uid) || claimed(iid);
+      allow create: if isTeacher() || (signed() && iid != 'T' && request.resource.data.owner == request.auth.uid);
+      allow update: if isTeacher() || (iid != 'T' && (resource.data.owner == request.auth.uid || claimed(iid)) &&
+        request.resource.data.owner == resource.data.owner);
+      allow delete: if isTeacher();
+
+      // 감정 일기: 본인만 읽고 쓰기, 선생님은 '보여 줄래요'를 고른 일기만 읽기
+      match /diary/{d} {
+        allow read: if ownsIid(iid) || (isTeacher() && resource.data.share == true);
+        allow write: if ownsIid(iid);
+      }
+    }
+
+    // 학생 비밀번호: 학생은 처음 만들 때만, 읽기와 바꾸기는 선생님만
+    match /secrets/{iid} {
+      allow read, update, delete: if isTeacher();
+      allow create: if isTeacher() || (signed() && !exists(path('secrets/' + iid)) &&
+        getAfter(/databases/$(database)/documents/students/$(iid)).data.owner == request.auth.uid);
+    }
+
+    // 다른 기기에서 들어올 때: 비밀번호가 맞아야 만들 수 있음
+    match /claims/{cid} {
+      allow create, update: if signed() &&
+        cid == request.resource.data.iid + '_' + request.auth.uid &&
+        request.resource.data.uid == request.auth.uid &&
+        exists(/databases/$(database)/documents/secrets/$(request.resource.data.iid)) &&
+        request.resource.data.pin == get(/databases/$(database)/documents/secrets/$(request.resource.data.iid)).data.pin;
+      allow read, delete: if isTeacher();
+    }
+
+    // 건강 나눔 게시판
+    match /posts/{id} {
+      allow read: if signed();
+      allow create: if isTeacher() || (ownsKey(request.resource.data.sk) &&
+        (request.resource.data.ok == false || !cfgExists() || cfg().get('comm', {}).get('mode', 'open') != 'check'));
+      allow update: if isTeacher() || (signed() &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['cheer', 'metoo', 'flag']));
+      allow delete: if isTeacher() || ownsKey(resource.data.sk);
+    }
+  }
+}
