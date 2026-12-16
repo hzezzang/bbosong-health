@@ -81,9 +81,22 @@ service cloud.firestore {
     match /posts/{id} {
       allow read: if signed();
       allow create: if isTeacher() || (ownsKey(request.resource.data.sk) &&
-        (request.resource.data.ok == false || !cfgExists() || cfg().get('comm', {}).get('mode', 'open') != 'check'));
+        (request.resource.data.ok == false ||
+          (request.resource.data.get('photo', false) != true &&
+           (!cfgExists() || cfg().get('comm', {}).get('mode', 'open') != 'check'))));
       allow update: if isTeacher() || (signed() &&
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['cheer', 'metoo', 'flag']));
+      allow delete: if isTeacher() || ownsKey(resource.data.sk);
+    }
+
+    // 인증 사진: 선생님이 공개한 글의 사진만 친구들이 볼 수 있음
+    match /photos/{id} {
+      allow read: if isTeacher() || ownsKey(resource.data.sk) || (
+        get(/databases/$(database)/documents/posts/$(id)).data.ok == true &&
+        get(/databases/$(database)/documents/posts/$(id)).data.get('hide', false) != true);
+      allow create: if isTeacher() || (ownsKey(request.resource.data.sk) &&
+        getAfter(/databases/$(database)/documents/posts/$(id)).data.sk == request.resource.data.sk &&
+        request.resource.data.data is string && request.resource.data.data.size() < 400000);
       allow delete: if isTeacher() || ownsKey(resource.data.sk);
     }
   }
